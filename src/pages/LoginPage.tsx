@@ -267,47 +267,55 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
               </div>
 
               <div style={styles.inputGroup}>
-                <label style={styles.label}>テスト企業を選択</label>
-                <select
-                  value={selectedCompany}
-                  onChange={(e) => handleCompanySelect(e.target.value)}
-                  disabled={loading || !agreed}
-                  style={styles.select}
-                >
-                  <option value="">-- 企業を選択してください --</option>
+                <span style={styles.label}>テスト企業を選択</span>
+                <div style={styles.companyGrid}>
                   {testCompanies.map(c => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => handleCompanySelect(c.id)}
+                      disabled={loading || !agreed}
+                      aria-pressed={selectedCompany === c.id}
+                      style={styles.choiceButton(selectedCompany === c.id, agreed)}
+                    >
+                      {c.name}
+                    </button>
                   ))}
-                </select>
+                </div>
               </div>
 
               {selectedCompany && (
                 <div style={{ ...styles.inputGroup, marginTop: '8px' }}>
-                  <label style={styles.label}>ログインする個人ユーザーを選択</label>
-                  <select
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      if (val) {
-                        const [id, pw] = val.split(':');
-                        handleQuickLogin(id, pw);
-                      } else {
-                        setLoginId('');
-                        setPassword('');
-                      }
-                    }}
-                    disabled={loading || !agreed}
-                    style={styles.select}
-                  >
-                    <option value="">-- ユーザーを選択してください --</option>
-                    <option value={`${selectedCompany}:pass`}>
-                      {companies.find(c => c.id === selectedCompany)?.representativeName || '企業代表者'} (管理者)
-                    </option>
-                    {companyStaffs.map(s => (
-                      <option key={s.id} value={`${s.loginId}:${s.password}`}>
-                        {s.name} ({s.role === 'admin' ? '管理者' : '一般メンバー'}) [ID: {s.loginId}]
-                      </option>
-                    ))}
-                  </select>
+                  <span style={styles.label}>ログインする個人ユーザーを選択</span>
+                  {[
+                    {
+                      key: 'representative',
+                      id: selectedCompany,
+                      pw: 'pass',
+                      label: `${companies.find(c => c.id === selectedCompany)?.representativeName || '企業代表者'} (管理者)`,
+                    },
+                    ...companyStaffs.map(s => ({
+                      key: s.id,
+                      id: s.loginId || '',
+                      pw: s.password || '',
+                      label: `${s.name} (${s.role === 'admin' ? '管理者' : '一般メンバー'}) [ID: ${s.loginId}]`,
+                    })),
+                  ].map(u => (
+                    <button
+                      key={u.key}
+                      type="button"
+                      onClick={(e) => {
+                        handleQuickLogin(u.id, u.pw);
+                        // 入力内容とログインボタンが見える位置まで戻す
+                        e.currentTarget.form?.querySelector('button[type="submit"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                      }}
+                      disabled={loading || !agreed}
+                      aria-pressed={loginId === u.id}
+                      style={{ ...styles.choiceButton(loginId === u.id, agreed), textAlign: 'left' }}
+                    >
+                      {u.label}
+                    </button>
+                  ))}
                 </div>
               )}
               </>)}
@@ -543,8 +551,9 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
 
 const styles = {
   container: {
-    height: '100vh',
-    width: '100%',
+    // 100vh はスマホでツールバー分だけはみ出すため、表示領域に固定する
+    position: 'fixed' as const,
+    inset: 0,
     overflowY: 'auto' as const,
     background: 'linear-gradient(135deg, #1E3A8A 0%, #0F172A 100%)',
     fontFamily: '"Outfit", "Inter", sans-serif',
@@ -764,6 +773,22 @@ const styles = {
     background: 'transparent',
     padding: '0',
   },
+  companyGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(2, 1fr)',
+    gap: '8px',
+  },
+  choiceButton: (selected: boolean, enabled: boolean) => ({
+    padding: '10px 12px',
+    borderRadius: '10px',
+    border: selected ? '2px solid #2563EB' : '1px solid #CBD5E1',
+    background: selected ? '#EFF6FF' : '#F8FAFC',
+    color: '#0F172A',
+    fontSize: '12px',
+    fontWeight: 'bold' as const,
+    cursor: enabled ? 'pointer' : 'not-allowed',
+    opacity: enabled ? 1 : 0.5,
+  }),
   quickLoginSection: {
     display: 'grid',
     gridTemplateColumns: 'repeat(1, 1fr)',
