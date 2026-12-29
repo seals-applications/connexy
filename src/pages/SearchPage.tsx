@@ -3070,7 +3070,8 @@ export function SearchPage() {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     <label style={{ fontSize: '13px', fontWeight: 'bold', color: 'var(--text-main)' }}>正確な店舗名・住所（元請けの承諾後に開示） *</label>
                     <div style={{ display: 'flex', gap: '8px' }}>
-                      {import.meta.env.VITE_GOOGLE_MAPS_API_KEY ? (
+                      {/* Autocomplete はマウント時に一度だけ window.google を参照するため、読み込み完了後に描画する */}
+                      {import.meta.env.VITE_GOOGLE_MAPS_API_KEY && isMapLoaded ? (
                         <Autocomplete
                           key={`autocomplete_${mapSelectionKey}`}
                           onPlaceSelected={(place: any) => {
@@ -3135,7 +3136,7 @@ export function SearchPage() {
                           }} 
                           disabled={isSubmitting} 
                           style={{ flex: 1, padding: '10px', borderRadius: '4px', border: '1px solid #ccc' }} 
-                          placeholder="※APIキー未設定: 手動で入力してください" 
+                          placeholder={import.meta.env.VITE_GOOGLE_MAPS_API_KEY ? '例: ヤマダデンキ 新宿西口店' : '※APIキー未設定: 手動で入力してください'} 
                         />
                       )}
                       <button
